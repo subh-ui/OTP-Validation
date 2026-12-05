@@ -1,0 +1,13 @@
+Options -Indexes
+
+# Send /otp-app/ to the public folder and refuse everything else
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^$ %{REQUEST_URI}public/ [R=302,L]
+    RewriteRule !^public(/|$) - [F,L]
+</IfModule>
+
+# Backup protection for .env and other private files if mod_rewrite is off
+<FilesMatch "(^\.|\.(sql|md)$)">
+    Require all denied
+</FilesMatch>
