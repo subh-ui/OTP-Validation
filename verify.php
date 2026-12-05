@@ -102,7 +102,7 @@ require __DIR__ . '/includes/header.php';
     <input type="hidden" name="action" value="verify">
     <label for="otp">4-digit OTP</label>
     <input class="otp-input" id="otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code"
-           pattern="[0-9]{4}" maxlength="4" minlength="4" placeholder="____" aria-describedby="otp-hint" required autofocus>
+           pattern="[0-9]{4}" maxlength="4" minlength="4" placeholder="••••" aria-describedby="otp-hint" required autofocus>
     <p id="otp-hint" class="field-hint">Expires in <span data-countdown="<?= e((string) $expiresAt) ?>">--:--</span>. The server enforces expiry.</p>
     <p class="field-hint"><?= e((string) $remainingAttempts) ?> verification attempt<?= $remainingAttempts === 1 ? '' : 's' ?> remaining.</p>
     <button class="button button-primary" type="submit">Verify mobile</button>
