@@ -68,9 +68,9 @@ OTP-Validation/
 - Endpoint: `https://otp.indiahost.org/send_otp.php`
 - Method: POST with `application/x-www-form-urlencoded`
 - Required fields: `mobile` (`+91` plus ten digits), `otp`, `user`, and `key`.
-- The provider guide at `https://otp.indiahost.org/how.php` specifies exact `SUCCESS` success text and documents `INVALID KEY`, `LOW BALANCE`, `INVALID MOBILE`, and `MISSING PARAM`. The implementation also accepts a JSON-encoded string containing `SUCCESS`; other response shapes are not treated as success.
+- The provider guide at `https://otp.indiahost.org/how.php` specifies exact `SUCCESS` success text and documents `INVALID KEY`, `LOW BALANCE`, `INVALID MOBILE`, and `MISSING PARAM`. The implementation also accepts a JSON-encoded string containing `SUCCESS`; empty and unknown response shapes are failures.
 - The provider request is made only on the server; credentials are sent in the POST body, never frontend code or query strings.
-- HTTP status and cURL results are checked. Connection/request timeouts are 5/12 seconds; TLS peer and hostname verification are enabled. Logs store only mapped response codes, never response bodies, OTPs, or credentials.
+- HTTP status and cURL results are checked. Connection/request timeouts are 5/12 seconds; TLS peer and hostname verification are enabled. Failed requests write a timestamped, sanitized diagnostic to the local PHP/Apache error log (HTTP status, cURL error number/message, content type, response byte count, sanitized response, mapped result); credentials, OTPs, and full mobile numbers are redacted. Database logs store only mapped response codes.
 
 ## Environment variables
 
@@ -128,22 +128,27 @@ See `README.md` for the step-by-step installation. In brief: place the repositor
 - Repository inspection found no prior application files or prior `step.md`; implementation was created at the existing repository root.
 - The official API documentation was fetched and checked for endpoint, request parameters, and response values.
 - PHP 8.2 syntax validation passed for all PHP files; the vanilla JavaScript syntax check also passed. Mobile normalization, SQL injection character rejection, XSS escaping, OTP generation/hash verification, local mock isolation, and missing-credential handling passed CLI assertions.
-- HTTP smoke test returned status 200, rendered the CSRF form, and issued an HttpOnly session cookie. A valid mobile POST with missing API credentials showed the safe setup message and did not create an OTP challenge.
-- MySQL on localhost was reachable and the previously absent `otp_portal` database was initialized from `database/schema.sql`. PDO persistence/upsert, duplicate handling, sanitized logging, and the five-per-hour mobile rate limit passed; test rows were removed.
-- HTTP mock flow passed for simulated send, OTP non-disclosure in HTML, resend cooldown, exact `invalid otp` response, and invalidation after five failed attempts. A seeded isolated valid challenge verified success persistence, exact success text, verified-session state, and session ID regeneration; the OTP challenge was absent after success.
-- Missing-credential send, alphabetic mobile rejection, missing-CSRF rejection, and unauthenticated success-page denial passed over HTTP. Apache served the page and denied `.env.example`, configuration/service PHP, and the SQL schema with 403.
-- No IndiaHost credentials are supplied. Real SMS sending, provider responses, and account balance cannot be tested here.
-- No `.env` or credentials were created. MySQL test records were cleaned up. A simulated flow does not prove delivery to an actual mobile device.
+- OTP generation was verified as server-side four digits, with only a session password hash and exactly 300 seconds from challenge creation to expiry. An expired session challenge was rejected and cleared.
+- `otp_portal` connects through PDO and all required tables exist. PDO upsert/duplicate handling, sanitized logging, and the mobile rate limit passed; test rows were removed.
+- Local response fixtures passed for plain-text `SUCCESS`, JSON string `SUCCESS`, `LOW BALANCE`, empty HTTP 200, and unknown responses. Empty and unknown responses are failures; diagnostics redacted test credentials, phone, and OTP.
+- Code-level HTTP tests using a random, hash-only seeded session confirmed exact `invalid otp`, attempt increments, invalidation at five failures, server-side resend cooldown, and expiry invalidation. The protected success-page access check and successful persistence/session rotation were checked earlier; these are code-level checks, not proof of live SMS verification.
+- A successful real resend/replacement and entering a phone-delivered correct OTP were not tested because no provider-confirmed challenge was created. No SMS simulation was used during the two real-delivery attempts.
+- Apache served the page and denied `.env.example`, configuration/service PHP, and the SQL schema with 403. Browser testing found and fixed an invalid HTML mobile-input regex.
+- The ignored local `.env` has all required variables, valid-format provider settings, and `INDIAHOST_OTP_MOCK=false`; presence/format does not validate account access. `.env` remains ignored and untracked.
+- Two authorized real requests reached IndiaHost with HTTP 200 and cURL error 0, but did not return documented success/failure content. The second response was `text/html` with zero bytes. The user reported that neither SMS arrived. No OTP challenge was created; credential validity and balance therefore remain undetermined.
+- Correct-code verification with a phone-delivered OTP and persistence from a real challenge remain untested. No further live requests are authorized in this test session.
+- Security remediation: `.env.example` was discovered to contain copies of the live provider values, which appeared in a tool result. It was replaced with placeholders; a scan found no provider credential values elsewhere in the workspace except ignored `.env`. Rotate the IndiaHost key before any further live use.
 - To test local workflow without SMS, explicitly set local `APP_ENV=local`, `APP_DEBUG=true`, `INDIAHOST_OTP_MOCK=true`, and use a running MySQL database. The test mode intentionally does not reveal the OTP.
 
 ## Known limitations and pending work
 
-- Provide valid IndiaHost account email/API key and adequate balance for real delivery tests.
-- Add valid IndiaHost account credentials and adequate balance to test real SMS delivery and provider failures.
+- Rotate the exposed IndiaHost key, update the ignored `.env`, then investigate why the endpoint returns empty `text/html` instead of documented response codes.
+- Repeat real SMS and phone verification only after the provider response issue is resolved and explicit authorization is obtained.
 - On a separate XAMPP installation, import the schema and set that installation's database credentials.
-- Provider documentation describes plain text or JSON string responses; unknown response formats are intentionally rejected rather than guessed.
 - For deployment beyond local XAMPP, configure HTTPS, secure Apache overrides, backups, and operational monitoring.
 
 ## Development change log
 
-- 2026-12-06: Inspected the repository (only the original README existed; no `step.md` or PHP/CSS/SQL/config files). Checked IndiaHost API documentation. Added the PHP OTP portal, configuration, PDO schema/rate limiting, provider integration, session OTP flow, UI, XAMPP guide, and this living development guide. Validated with PHP 8.2, local mock HTTP requests, the XAMPP MySQL service, and Apache. Real SMS remains pending valid IndiaHost credentials.
+- 2026-12-06: Inspected the repository (only the original README existed; no `step.md` or PHP/CSS/SQL/config files). Checked IndiaHost API documentation. Added the PHP OTP portal, configuration, PDO schema/rate limiting, provider integration, session OTP flow, UI, XAMPP guide, and this living development guide. Validated with PHP 8.2, local mock HTTP requests, the XAMPP MySQL service, and Apache.
+- 2026-12-06: Rechecked the user-supplied ignored `.env` without revealing values; it has required settings, a valid-format provider config, and real mode enabled. Added protected local provider diagnostics and restored `.env.example`. Real provider/SMS verification remains pending an authorized recipient number.
+- 2026-12-06: Fixed the mobile field's invalid browser regex, mapped empty HTTP responses to a provider-confirmation failure, and added response-size diagnostics. Two authorized live requests returned HTTP 200 with no body/documented result; the user confirmed no SMS. Discovered and removed real credentials from `.env.example`; key rotation is required before another live test.

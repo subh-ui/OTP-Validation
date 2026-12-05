@@ -62,7 +62,7 @@ require __DIR__ . '/includes/header.php';
     <div class="phone-field">
         <span class="country-code" aria-hidden="true">+91</span>
         <input id="mobile" name="mobile" type="tel" inputmode="numeric" autocomplete="tel-national"
-               pattern="(?:\+?91[\s-]?)?[6-9][0-9\s-]{9,14}" minlength="10" maxlength="16"
+               pattern="(?:[+]?91)?[0-9 ]{10,12}" minlength="10" maxlength="16"
                placeholder="98765 43210" aria-describedby="mobile-hint" required>
     </div>
     <p id="mobile-hint" class="field-hint">10 digits, starting with 6, 7, 8, or 9.</p>

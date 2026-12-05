@@ -26,7 +26,17 @@ A server-rendered PHP 8+ application for verifying Indian mobile numbers with fo
 - **Database unavailable:** ensure MySQL is running, import `database/schema.sql`, and verify `.env` database settings.
 - **cURL/PDO driver unavailable:** enable `curl` and `pdo_mysql` in the active XAMPP `php.ini`, then restart Apache.
 - **INVALID KEY / LOW BALANCE:** check IndiaHost credentials and account balance; provider details are intentionally not exposed.
+- **Unexpected provider response:** check the local Apache/PHP error log for the sanitized `[IndiaHost OTP]` diagnostic (HTTP status, cURL details, content type, and redacted provider response). Do not share API keys, OTPs, or complete phone numbers when reporting it.
+- **Empty provider response:** an HTTP success code with an empty body is not delivery confirmation. The app will not activate an OTP challenge; check the sanitized server diagnostic and contact IndiaHost if it persists.
 - **No SMS / timeout:** confirm outbound HTTPS and SSL certificate verification work from the host, then check provider status and balance.
 - **`.env` appears accessible:** use Apache 2.4 with `mod_authz_core` enabled and confirm the project `.htaccess` is honored (`AllowOverride All`).
 
 For architecture, workflows, security details, limitations, and testing notes, see [step.md](step.md).
+
+## Latest integration test
+
+On 2026-12-06, real mode was enabled and two authorized requests reached the configured IndiaHost endpoint. Both returned HTTP 200 with no cURL error, but neither returned the documented `SUCCESS` or a documented failure response. The second response had `Content-Type: text/html` and an empty body. The user confirmed no SMS arrived. The portal correctly treated both as failures and created no OTP challenge. Credential presence/format was checked without displaying values; this does not verify credential validity. Real OTP verification therefore remains untested.
+
+PHP/JavaScript checks, MySQL/schema checks, and local non-delivery response-parser tests passed. See [step.md](step.md) for per-test detail.
+
+**Security action required:** the local `.env.example` was found to contain the same IndiaHost credential values as `.env`, and those values appeared in a tool result during this session. It has been replaced with placeholders and no credential values remain in the project outside ignored `.env`. Rotate the IndiaHost API key in the provider dashboard, then update `.env` before further live testing.
